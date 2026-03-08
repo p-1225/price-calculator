@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>价格计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .input-card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            color: #555;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+        
+        input[type="number"] {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+        
+        .unit {
+            display: flex;
+            align-items: center;
+            color: #666;
+            font-size: 18px;
+            font-weight: 500;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .results {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            display: none;
+        }
+        
+        .results.show {
+            display: block;
+        }
+        
+        .results-title {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .match-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: #f7fafc;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: all 0.2s ease;
+        }
+        
+        .match-item:hover {
+            background: #edf2f7;
+        }
+        
+        .match-info {
+            flex: 1;
+        }
+        
+        .formula {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2d3748;
+            font-family: 'Consolas', 'Monaco', monospace;
+            margin-bottom: 5px;
+        }
+        
+        .match-meta {
+            font-size: 12px;
+            color: #888;
+        }
+        
+        .match-meta span {
+            margin-right: 15px;
+        }
+        
+        .copy-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            border-radius: 8px;
+            font-size: 14px;
+            width: auto;
+        }
+        
+        .copy-btn:hover {
+            box-shadow: 0 4px 15px rgba(72, 187, 120, 0.4);
+        }
+        
+        .no-result {
+            text-align: center;
+            color: #888;
+            padding: 30px;
+        }
+        
+        .status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .status.show {
+            opacity: 1;
+        }
+        
+        .status.success {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+        }
+        
+        .status.error {
+            background: linear-gradient(135deg, #fc8181, #f56565);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>价格计算器</h1>
+        
+        <div class="input-card">
+            <div class="input-group">
+                <label>输入目标价格：</label>
+                <div class="input-wrapper">
+                    <input type="number" step="0.01" id="priceInput" placeholder="例如: 42.42">
+                    <span class="unit">元</span>
+                </div>
+            </div>
+            <button onclick="matchPrice()">匹配方子</button>
+        </div>
+        
+        <div class="results" id="results">
+            <div class="results-title" id="resultsTitle"></div>
+            <div id="matchesList"></div>
+        </div>
+    </div>
+    
+    <div id="status" class="status"></div>
+    
+    <script>
+        function showStatus(message, isSuccess) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status show ' + (isSuccess ? 'success' : 'error');
+            
+            setTimeout(() => {
+                status.className = 'status';
+            }, 2000);
+        }
+        
+        function matchPrice() {
+            const price = document.getElementById('priceInput').value;
+            
+            if (!price || isNaN(price)) {
+                showStatus('请输入有效价格', false);
+                return;
+            }
+            
+            fetch('/match', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: 'targetPrice=' + price
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displayMatches(data.matches, data.targetPrice);
+                    showStatus('匹配完成！', true);
+                } else {
+                    showStatus('匹配失败', false);
+                }
+            })
+            .catch(error => {
+                showStatus('请求失败', false);
+                console.error('Error:', error);
+            });
+        }
+        
+        function displayMatches(matches, targetPrice) {
+            const resultsDiv = document.getElementById('results');
+            const titleDiv = document.getElementById('resultsTitle');
+            const listDiv = document.getElementById('matchesList');
+            
+            titleDiv.innerHTML = '目标价格：<strong>' + targetPrice + '</strong>元，找到 <strong>' + matches.length + '</strong> 个匹配式子';
+            
+            if (matches.length === 0) {
+                listDiv.innerHTML = '<div class="no-result">未找到匹配的式子</div>';
+            } else {
+                let html = '';
+                matches.forEach((match, index) => {
+                    html += `
+                        <div class="match-item">
+                            <div class="match-info">
+                                <div class="formula">${match.formula}</div>
+                                <div class="match-meta">
+                                    <span>固定值: ${match.b} + ${match.c}</span>
+                                    <span>原总价: ${match.originalTotal}</span>
+                                </div>
+                            </div>
+                            <button class="copy-btn" onclick="copyText('${match.formula}')">复制</button>
+                        </div>
+                    `;
+                });
+                listDiv.innerHTML = html;
+            }
+            
+            resultsDiv.classList.add('show');
+        }
+        
+        function copyText(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showStatus('已复制！', true);
+            }).catch(err => {
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showStatus('已复制！', true);
+            });
+        }
+        
+        document.getElementById('priceInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                matchPrice();
+            }
+        });
+    </script>
+</body>
+</html>
